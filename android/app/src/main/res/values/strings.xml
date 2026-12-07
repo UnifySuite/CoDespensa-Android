@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CoDespensa</string>
+    <string name="title_activity_main">CoDespensa</string>
+    <string name="package_name">site.unifysuite.codespensa</string>
+    <string name="custom_url_scheme">site.unifysuite.codespensa</string>
+</resources>
