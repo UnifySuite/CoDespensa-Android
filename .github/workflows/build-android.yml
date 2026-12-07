@@ -22,8 +22,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v4
+      - name: Checkout Source Code (SHA-256 & SHA-1 compatible)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          HASH_LEN=${#GITHUB_SHA}
+          OBJ_FMT=$( [ "$HASH_LEN" -eq 64 ] && echo "sha256" || echo "sha1" )
+          git init --object-format="$OBJ_FMT" .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -86,12 +94,13 @@ jobs:
 
       - name: Create GitHub Release (Only on Tags)
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: CoDespensa Android ${{ github.ref_name }}
-          draft: false
-          prerelease: false
-          files: release-output/CoDespensa-Android.apk
-          generate_release_notes: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" release-output/CoDespensa-Android.apk --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" release-output/CoDespensa-Android.apk \
+              --title "CoDespensa Android ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi
